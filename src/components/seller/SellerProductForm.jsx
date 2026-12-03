@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { useBackButtonOverlay } from '@/hooks/useBackButtonClose';
 import CategoryMultiSelect from '@/components/CategoryMultiSelect';
+import { assertImageFile } from '@/lib/imageUpload';
 
 export default function SellerProductForm({ product, storeId, categories, onClose }) {
   useBackButtonOverlay(true, onClose);
@@ -72,6 +73,7 @@ export default function SellerProductForm({ product, storeId, categories, onClos
     if (!file) return;
     setUploadingImage(true);
     try {
+      await assertImageFile(file);
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setForm(prev => ({
         ...prev,

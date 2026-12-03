@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import AdminVariantManager from './AdminVariantManager';
 import CategoryMultiSelect from '../CategoryMultiSelect';
 import { useBackButtonOverlay } from '@/hooks/useBackButtonClose';
+import { assertImageFile } from '@/lib/imageUpload';
 
 export default function AdminProductForm({ product, categories, onClose }) {
   useBackButtonOverlay(true, onClose);
@@ -100,12 +101,14 @@ export default function AdminProductForm({ product, categories, onClose }) {
     if (!file) return;
     setUploading(true);
     try {
+      await assertImageFile(file);
       const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
       setForm(prev => ({ ...prev, images: [...prev.images, file_url] }));
     } catch (err) {
-      toast.error('No se pudo subir la imagen');
+      toast.error(err?.message || 'No se pudo subir la imagen');
     } finally {
       setUploading(false);
+      e.target.value = '';
     }
   };
 

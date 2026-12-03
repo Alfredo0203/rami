@@ -8,6 +8,7 @@ import { formatDateTimeSV } from '@/lib/dateUtils';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReviewDetailModal from './ReviewDetailModal';
 import { useBackButtonOverlay } from '@/hooks/useBackButtonClose';
+import { assertImageFile } from '@/lib/imageUpload';
 
 function StarRating({ value, onChange, readonly = false }) {
   const [hover, setHover] = useState(0);
@@ -115,14 +116,16 @@ function ReviewForm({ productId, onClose, hasPurchased }) {
     if (!files.length) return;
     setUploading(true);
     try {
+      for (const file of files) await assertImageFile(file);
       const uploaded = await Promise.all(
         files.map(file => base44.integrations.Core.UploadFile({ file }).then(r => r.file_url))
       );
       setImages(prev => [...prev, ...uploaded]);
-    } catch {
-      toast.error('Error al subir imagen');
+    } catch (err) {
+      toast.error(err?.message || 'Error al subir imagen');
     } finally {
       setUploading(false);
+      e.target.value = '';
     }
   };
 

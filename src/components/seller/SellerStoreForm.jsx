@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { useBackButtonOverlay } from '@/hooks/useBackButtonClose';
+import { assertImageFile } from '@/lib/imageUpload';
 
 export default function SellerStoreForm({ store, onClose }) {
   useBackButtonOverlay(true, onClose);
@@ -48,6 +49,7 @@ export default function SellerStoreForm({ store, onClose }) {
     if (!file) return;
     setUploadingLogo(true);
     try {
+      await assertImageFile(file);
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setForm(prev => ({ ...prev, logo_url: file_url }));
       toast.success('Logo actualizado');

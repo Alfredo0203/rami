@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { useTranslation } from '../i18n/useTranslation';
+import { assertImageFile } from '@/lib/imageUpload';
 
 
 const PAGES_CONFIG = [
@@ -355,6 +356,7 @@ export default function AdminSettingsTab({ currentUser }) {
                  if (!file) return;
                  setSaving(true);
                  try {
+                   await assertImageFile(file);
                    const { file_url } = await base44.integrations.Core.UploadFile({ file });
                    setLogoUrl(file_url);
                    await saveSettings({ logo_url: file_url });

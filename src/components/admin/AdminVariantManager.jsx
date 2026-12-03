@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import AttrValueSuggestions from './AttrValueSuggestions';
 import VariantImagePicker from './VariantImagePicker';
 import { buildVariantHistory, suggestionsFor } from '@/lib/variantHistory';
+import { assertImageFile } from '@/lib/imageUpload';
 
 // Sugerencias de claves por categoría — puramente cosmético/ayuda al admin
 const ATTR_KEY_SUGGESTIONS = [
@@ -123,10 +124,17 @@ export default function AdminVariantManager({ product }) {
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadingImg(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    setForm(f => ({ ...f, image_url: file_url }));
-    setUploadingImg(false);
+    try {
+      await assertImageFile(file);
+      setUploadingImg(true);
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setForm(f => ({ ...f, image_url: file_url }));
+    } catch (err) {
+      toast.error(err?.message || 'No se pudo subir la imagen');
+    } finally {
+      setUploadingImg(false);
+      e.target.value = '';
+    }
   };
 
   const setAttrKey = (idx, key) => {

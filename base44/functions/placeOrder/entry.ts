@@ -25,6 +25,18 @@ Deno.serve(async (req) => {
     if (!shippingAddress) return Response.json({ error: 'Dirección de envío requerida' }, { status: 400 });
     if (!paymentMethod) return Response.json({ error: 'Método de pago requerido' }, { status: 400 });
 
+    // Cada línea debe tener una cantidad entera positiva: evita totales negativos
+    // o pedidos de $0 con cantidades como -1.
+    for (const item of cartItems) {
+      const qty = Number(item.quantity);
+      if (!Number.isInteger(qty) || qty < 1) {
+        return Response.json({ error: 'Cantidad inválida en el carrito' }, { status: 400 });
+      }
+      if (qty > 999) {
+        return Response.json({ error: 'La cantidad máxima por producto es 999' }, { status: 400 });
+      }
+    }
+
     // ── 1. Validar stock para cada item ──────────────────────────────
     const stockErrors = [];
     // El precio SIEMPRE se resuelve desde la base de datos, nunca desde el cliente.

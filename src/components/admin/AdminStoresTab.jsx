@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { assertImageFile } from '@/lib/imageUpload';
 import { Switch } from '@/components/ui/switch';
 import AdminShippingSettings from './AdminShippingSettings';
 
@@ -150,8 +151,15 @@ export default function AdminStoresTab() {
   const handleLogoUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    setStoreForm(prev => ({ ...prev, logo_url: file_url }));
+    try {
+      await assertImageFile(file);
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setStoreForm(prev => ({ ...prev, logo_url: file_url }));
+    } catch (err) {
+      toast.error(err?.message || 'No se pudo subir el logo');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   return (
