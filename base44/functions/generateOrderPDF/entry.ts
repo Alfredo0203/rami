@@ -10,23 +10,24 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Order ID is required' }, { status: 400 });
     }
 
-    const order = await base44.asServiceRole.entities.Order.get(orderId);
-    const settings = await base44.asServiceRole.entities.AppSettings.filter({ key: 'global' });
-    const appSettings = settings[0] || {};
+    // La orden se lee con los permisos de quien llama, no con rol de servicio:
+    // así solo el dueño de la orden o un admin pueden generar la factura y un
+    // visitante anónimo con solo el ID no obtiene datos del cliente.
+    // Las llamadas internas (downloadOrderPDF / getPDFLink) usan rol de servicio
+    // y ya validaron la propiedad antes de invocar esta función.
+    let order = null;
+    try {
+      order = await base44.entities.Order.get(orderId);
+    } catch (_) {
+      order = null;
+    }
 
     if (!order) {
-      return Response.json({ error: 'Order not found' }, { status: 404 });
-    }
-
-    // Si la llamada viene de un usuario, solo puede generar su propia factura.
-    // Las llamadas internas (service role) llegan sin usuario y ya validaron
-    // la propiedad en downloadOrderPDF / getPDFLink.
-    let caller = null;
-    try { caller = await base44.auth.me(); } catch (_) { caller = null; }
-    const staff = caller && ['admin', 'super_admin', 'seller'].includes(caller.role);
-    if (caller && !staff && order.customer_email !== caller.email) {
       return Response.json({ error: 'No autorizado' }, { status: 403 });
     }
+
+    const settings = await base44.asServiceRole.entities.AppSettings.filter({ key: 'global' });
+    const appSettings = settings[0] || {};
 
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const pageWidth = doc.internal.pageSize.getWidth();

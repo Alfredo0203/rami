@@ -136,6 +136,7 @@ Deno.serve(async (req) => {
       }
       
       // Validar si es específico de usuarios
+      let assignment = null;
       if (coupon.is_user_specific) {
         const assignments = await base44.asServiceRole.entities.CouponAssignment.filter({
           coupon_id: coupon.id,
@@ -147,11 +148,29 @@ Deno.serve(async (req) => {
             error: 'Este cupón no está disponible para tu cuenta' 
           }, { status: 400 });
         }
-        
-        const assignment = assignments[0];
-        if (coupon.usage_limit_per_user && assignment.usage_count >= coupon.usage_limit_per_user) {
-          return Response.json({ 
-            error: 'Ya has usado este cupón el máximo de veces permitidas' 
+        assignment = assignments[0];
+      }
+
+      // Límite de usos por persona: se revisa tanto en cupones asignados como
+      // en cupones abiertos (antes solo se aplicaba a los asignados).
+      if (coupon.usage_limit_per_user) {
+        let usedByUser = 0;
+        if (assignment) {
+          usedByUser = assignment.usage_count || 0;
+        } else {
+          // Cupón abierto: cuentan los pedidos pagados o contra entrega del cliente
+          const previousOrders = await base44.asServiceRole.entities.Order.filter({
+            customer_email: user.email,
+            coupon_code: coupon.code
+          });
+          usedByUser = previousOrders.filter(o =>
+            o.status !== 'cancelled' &&
+            (o.payment_status === 'paid' || o.payment_method === 'cash_on_delivery')
+          ).length;
+        }
+        if (usedByUser >= coupon.usage_limit_per_user) {
+          return Response.json({
+            error: 'Ya has usado este cupón el máximo de veces permitidas'
           }, { status: 400 });
         }
       }

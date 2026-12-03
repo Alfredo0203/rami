@@ -20,7 +20,28 @@
     },
     "cost_per_unit": {
       "type": "number",
-      "description": "Cost per unit for profit calculation"
+      "description": "Cost per unit for profit calculation (solo visible para admin y vendedores)",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "super_admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "seller"
+              }
+            }
+          ]
+        }
+      }
     },
     "category_id": {
       "type": "string",
