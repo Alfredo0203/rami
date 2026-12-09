@@ -17,18 +17,10 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No autenticado' }, { status: 401 });
     }
 
-    const { orderId, cancellation_reason, cancellation_comment } = await req.json();
+    const { orderId } = await req.json();
     if (!orderId) {
       return Response.json({ error: 'orderId es requerido' }, { status: 400 });
     }
-
-    // Motivo y comentario son opcionales
-    const cleanReason = cancellation_reason ? String(cancellation_reason).slice(0, 200) : '';
-    const cleanComment = cancellation_comment ? String(cancellation_comment).slice(0, 500) : '';
-    const reasonNote = cleanReason ? `Motivo: ${cleanReason}` : '';
-    const commentNote = cleanComment ? `Comentario: ${cleanComment}` : '';
-    const escapeHtml = (s: string) =>
-      s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
     const order = await base44.asServiceRole.entities.Order.get(orderId);
     if (!order) {
@@ -96,15 +88,11 @@ Deno.serve(async (req) => {
     // para evitar doble restauración.
 
     // Actualizar orden
-    const internalNotes = [
-      refundId
-        ? `Reembolso Stripe: ${refundId}`
-        : manualRefundNeeded
-          ? `REEMBOLSO WOMPI PENDIENTE — procesar manualmente en panel Wompi (tx: ${order.payment_transaction_id || 'N/A'})`
-          : '',
-      reasonNote,
-      commentNote,
-    ].filter(Boolean).join(' | ') || undefined;
+    const internalNotes = refundId
+      ? `Reembolso Stripe: ${refundId}`
+      : manualRefundNeeded
+        ? `REEMBOLSO WOMPI PENDIENTE — procesar manualmente en panel Wompi (tx: ${order.payment_transaction_id || 'N/A'})`
+        : undefined;
     const updateData = {
       status: 'cancelled',
       ...(internalNotes ? { internal_notes: internalNotes } : {}),
@@ -136,16 +124,11 @@ Deno.serve(async (req) => {
       user_email: order.customer_email,
       status: 'cancelled',
       timestamp: new Date().toISOString(),
-      notes: [
-        'Cancelado por cliente',
-        reasonNote,
-        commentNote,
-        refundId
-          ? `Reembolso Stripe procesado: ${refundId}`
-          : manualRefundNeeded
-            ? 'Reembolso Wompi pendiente (manual).'
-            : '',
-      ].filter(Boolean).join(' — '),
+      notes: refundId
+        ? `Cancelado por cliente. Reembolso Stripe procesado: ${refundId}`
+        : manualRefundNeeded
+          ? `Cancelado por cliente. Reembolso Wompi pendiente (manual).`
+          : 'Cancelado por cliente',
     });
 
     // Email de notificación al cliente
@@ -211,8 +194,6 @@ Si tienes alguna pregunta, no dudes en contactarnos a somosrami@gmail.com.`;
 <tr><td style="padding:6px 0;color:#71717a;">Cliente</td><td style="text-align:right;padding:6px 0;color:#18181b;font-weight:600;">${customerName}</td></tr>
 <tr><td style="padding:6px 0;color:#71717a;">Email</td><td style="text-align:right;padding:6px 0;color:#18181b;">${order.customer_email || ''}</td></tr>
 <tr><td style="padding:6px 0;color:#71717a;">Método de pago</td><td style="text-align:right;padding:6px 0;color:#18181b;">${order.payment_method || 'N/A'}</td></tr>
-${cleanReason ? `<tr><td style="padding:6px 0;color:#71717a;">Motivo</td><td style="text-align:right;padding:6px 0;color:#18181b;">${escapeHtml(cleanReason)}</td></tr>` : ''}
-${cleanComment ? `<tr><td style="padding:6px 0;color:#71717a;">Comentario</td><td style="text-align:right;padding:6px 0;color:#18181b;">${escapeHtml(cleanComment)}</td></tr>` : ''}
 ${refundId ? `<tr><td style="padding:6px 0;color:#71717a;">Reembolso</td><td style="text-align:right;padding:6px 0;color:#18181b;">Sí (Stripe: ${refundId})</td></tr>` : manualRefundNeeded ? `<tr><td style="padding:6px 0;color:#71717a;">Reembolso</td><td style="text-align:right;padding:6px 0;color:#dc2626;font-weight:600;">PENDIENTE MANUAL (Wompi)</td></tr>` : ''}
 <tr><td style="padding:10px 0 0;font-size:16px;font-weight:700;color:#18181b;border-top:1px solid #e4e4e7;">Total</td><td style="padding:10px 0 0;text-align:right;font-size:16px;font-weight:700;color:#3894EF;border-top:1px solid #e4e4e7;">$${total}</td></tr>
 </table>
@@ -229,7 +210,7 @@ Orden: #${order.order_number}
 Cliente: ${customerName}
 Email: ${order.customer_email || ''}
 Metodo de pago: ${order.payment_method || 'N/A'}
-${cleanReason ? `Motivo: ${cleanReason}\n` : ''}${cleanComment ? `Comentario: ${cleanComment}\n` : ''}${refundId ? `Reembolso: Si (Stripe: ${refundId})\n` : manualRefundNeeded ? `Reembolso: PENDIENTE MANUAL (Wompi tx: ${order.payment_transaction_id || 'N/A'})\n` : ''}Total: $${total}
+${refundId ? `Reembolso: Si (Stripe: ${refundId})\n` : manualRefundNeeded ? `Reembolso: PENDIENTE MANUAL (Wompi tx: ${order.payment_transaction_id || 'N/A'})\n` : ''}Total: $${total}
 
 Revisa los detalles en el panel de administracion.`;
 

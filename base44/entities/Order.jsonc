@@ -91,10 +91,6 @@
       "type": "string",
       "description": "Transaction ID from the payment gateway (e.g. Stripe charge ID, Wompi transaction ID)"
     },
-    "card_last4": {
-      "type": "string",
-      "description": "\u00daltimos 4 d\u00edgitos de la tarjeta con la que se pag\u00f3 (cuando la pasarela los entrega)"
-    },
     "shipping_address": {
       "type": "object",
       "properties": {
