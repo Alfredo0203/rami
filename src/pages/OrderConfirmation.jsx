@@ -1,83 +1,93 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { CheckCircle2, Package, ArrowRight, Loader2 } from 'lucide-react';
+import { Package, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import InvoicePDF from '@/components/shop/InvoicePDF';
+import OrderConfirmationHeader from '@/components/shop/OrderConfirmationHeader';
 
 export default function OrderConfirmation() {
   const urlParams = new URLSearchParams(window.location.search);
   const orderId = urlParams.get('id');
   const paymentParam = urlParams.get('payment');
+  const method = urlParams.get('method') || 'stripe';
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState(false);
 
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', orderId],
     queryFn: () => base44.entities.Order.get(orderId),
     enabled: !!orderId,
+    retry: false,
   });
 
   // Si alguien llega con payment=pending, redirigir a pedidos (ya no hay estado pendiente)
-  React.useEffect(() => {
+  useEffect(() => {
     if (paymentParam === 'pending') {
       navigate(createPageUrl('Orders'), { replace: true });
     }
   }, [paymentParam, navigate]);
 
-  // Si Stripe o Wompi redirigieron con payment=success, confirmar la orden
-  React.useEffect(() => {
-    if (paymentParam === 'success' && orderId && order && order.payment_status !== 'paid') {
-      const method = urlParams.get('method') || 'stripe';
-      base44.functions.invoke('confirmOrder', {
+  // Pide al servidor verificar el pago contra la pasarela. El mensaje de éxito
+  // solo se muestra cuando el pedido queda realmente pagado.
+  const confirmPayment = async () => {
+    setVerifying(true);
+    setVerifyError(false);
+    try {
+      const res = await base44.functions.invoke('confirmOrder', {
         orderId,
         paymentTransactionId: method === 'wompi' ? `wompi-${orderId}` : undefined,
-      })
-        .then(() => {
-          queryClient.invalidateQueries({ queryKey: ['cart'] });
-          queryClient.invalidateQueries({ queryKey: ['orders'] });
-          queryClient.invalidateQueries({ queryKey: ['public-catalog'] });
-        })
-        .catch(console.error);
+      });
+      if (res.data?.order) {
+        queryClient.setQueryData(['order', orderId], res.data.order);
+      }
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['public-catalog'] });
+    } catch (err) {
+      console.error(err);
+      setVerifyError(true);
+    } finally {
+      setVerifying(false);
     }
-  }, [paymentParam, orderId, order]);
+  };
 
-  if (isLoading || paymentParam === 'pending') {
+  useEffect(() => {
+    if (
+      paymentParam === 'success' &&
+      orderId &&
+      order &&
+      order.payment_status !== 'paid' &&
+      order.payment_method !== 'cash_on_delivery'
+    ) {
+      confirmPayment();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentParam, orderId, order?.id, order?.payment_status]);
+
+  // Contra entrega no se cobra en línea: el pedido ya está confirmado.
+  const isConfirmed = order?.payment_status === 'paid' || order?.payment_method === 'cash_on_delivery';
+  const state = !order ? 'missing' : isConfirmed ? 'paid' : 'pending';
+
+  if (isLoading || verifying || paymentParam === 'pending') {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        {verifying && (
+          <p className="text-sm text-muted-foreground">Confirmando tu pago…</p>
+        )}
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 py-12">
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: 'spring', duration: 0.6 }}
-        className="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mb-6"
-      >
-        <CheckCircle2 className="w-10 h-10 text-success" />
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="text-center"
-      >
-        <h1 className="text-2xl font-extrabold text-foreground mb-2">¡Pedido Realizado!</h1>
-        <p className="text-muted-foreground text-sm mb-1">Gracias por tu compra</p>
-        {order && (
-          <p className="text-xs text-muted-foreground">
-            Pedido #{order.order_number}
-          </p>
-        )}
-      </motion.div>
+      <OrderConfirmationHeader state={state} orderNumber={order?.order_number} />
 
       {order && (
         <motion.div
@@ -86,10 +96,8 @@ export default function OrderConfirmation() {
           transition={{ delay: 0.5 }}
           className="w-full max-w-sm space-y-4 mt-6"
         >
-          {/* Invoice PDF */}
-          <InvoicePDF orderId={orderId} />
+          {isConfirmed && <InvoicePDF orderId={orderId} />}
 
-          {/* Order Details */}
           <div className="bg-card rounded-xl p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <Package className="w-4 h-4 text-primary" />
@@ -115,12 +123,33 @@ export default function OrderConfirmation() {
         transition={{ delay: 0.7 }}
         className="flex flex-col gap-3 mt-8 w-full max-w-sm"
       >
-        <Button
-          onClick={() => navigate(createPageUrl('Orders'))}
-          className="bg-primary text-primary-foreground rounded-full h-12 font-bold"
-        >
-          Ver Mis Pedidos <ArrowRight className="w-4 h-4 ml-2" />
-        </Button>
+        {state === 'missing' ? (
+          <Button
+            onClick={() => base44.auth.redirectToLogin(window.location.href)}
+            className="bg-primary text-primary-foreground rounded-full h-12 font-bold"
+          >
+            Iniciar sesión <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
+        ) : (
+          <Button
+            onClick={() => navigate(createPageUrl('Orders'))}
+            className="bg-primary text-primary-foreground rounded-full h-12 font-bold"
+          >
+            Ver Mis Pedidos <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
+        )}
+
+        {state === 'pending' && (
+          <Button
+            variant="outline"
+            onClick={confirmPayment}
+            disabled={verifying}
+            className="rounded-full h-12 font-medium"
+          >
+            {verifyError ? 'Reintentar verificación' : 'Volver a verificar el pago'}
+          </Button>
+        )}
+
         <Button
           variant="outline"
           onClick={() => navigate(createPageUrl('Home'))}
