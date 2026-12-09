@@ -8,7 +8,7 @@ import { notifyCustomer, notifyAdmins } from './pushNotifications.ts';
  * @param orderId - ID de la orden a confirmar
  * @param paymentTransactionId - ID de la transacción (Wompi/Stripe)
  */
-export async function confirmOrderPayment(base44, orderId, paymentTransactionId, extras: { cardLast4?: string } = {}) {
+export async function confirmOrderPayment(base44, orderId, paymentTransactionId) {
   const order = await base44.asServiceRole.entities.Order.get(orderId);
   if (!order) throw new Error('Orden no encontrada');
 
@@ -20,7 +20,6 @@ export async function confirmOrderPayment(base44, orderId, paymentTransactionId,
     payment_status: 'paid',
     status: 'processing',
     ...(paymentTransactionId && { payment_transaction_id: paymentTransactionId }),
-    ...(extras.cardLast4 && { card_last4: extras.cardLast4 }),
   });
 
   // Registrar cambio de estado
