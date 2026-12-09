@@ -11,11 +11,7 @@ import { formatDateTimeSV } from '@/lib/dateUtils';
 import { toast } from 'sonner';
 import InvoicePDF from '../components/shop/InvoicePDF';
 import { Button } from '@/components/ui/button';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel,
-  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
-  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import CancelOrderDialog from '@/components/shop/CancelOrderDialog';
 
 const steps = [
   { key: 'pending', icon: Clock, label: 'Pedido realizado' },
@@ -86,10 +82,10 @@ export default function OrderDetail() {
   const cancelBlockedByTime = isOnlinePayment && !within24h &&
     ['pending', 'processing'].includes(order.status);
 
-  const handleCancel = async () => {
+  const handleCancel = async (reason, comments) => {
     setCancelling(true);
     try {
-      const res = await base44.functions.invoke('cancelOrder', { orderId });
+      const res = await base44.functions.invoke('cancelOrder', { orderId, reason, comments });
       if (res.data?.error) throw new Error(res.data.error);
       queryClient.invalidateQueries({ queryKey: ['order', orderId] });
     } catch (e) {
@@ -147,43 +143,22 @@ export default function OrderDetail() {
         </button>
         <InvoicePDF orderId={orderId} />
         {canCancel && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <button
-                disabled={cancelling}
-                className="w-full flex items-center justify-center gap-2 py-3 border border-destructive text-destructive rounded-xl font-semibold text-sm disabled:opacity-60 transition-opacity"
-              >
-                {cancelling ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
-                {cancelling ? 'Cancelando…' : 'Cancelar pedido'}
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>¿Cancelar este pedido?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {isOnlinePayment && order.payment_status === 'paid'
-                    ? isWompi
-                      ? 'Tu reembolso será procesado manualmente y se reflejará en tu cuenta en los próximos días hábiles.'
-                      : 'Se procesará un reembolso automático a tu tarjeta. Puede tardar 5-10 días hábiles en reflejarse.'
-                    : 'Esta acción no se puede deshacer. El pedido será marcado como cancelado y el stock será restaurado.'}
-                  {isOnlinePayment && within24h && (
-                    <span className="block mt-1 text-warning font-medium">
-                      Tiempo restante para cancelar: {Math.floor(hoursLeft)}h {Math.round((hoursLeft % 1) * 60)}min
-                    </span>
-                  )}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Mantener pedido</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={handleCancel}
-                  className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-                >
-                  Sí, cancelar
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <CancelOrderDialog
+            cancelling={cancelling}
+            onConfirm={handleCancel}
+            description={
+              isOnlinePayment && order.payment_status === 'paid'
+                ? isWompi
+                  ? 'Tu reembolso será procesado manualmente y se reflejará en tu cuenta en los próximos días hábiles.'
+                  : 'Se procesará un reembolso automático a tu tarjeta. Puede tardar 5-10 días hábiles en reflejarse.'
+                : 'Esta acción no se puede deshacer. El pedido será marcado como cancelado y el stock será restaurado.'
+            }
+            timeLeftLabel={
+              isOnlinePayment && within24h
+                ? `Tiempo restante para cancelar: ${Math.floor(hoursLeft)}h ${Math.round((hoursLeft % 1) * 60)}min`
+                : ''
+            }
+          />
         )}
         {cancelBlockedByTime && (
           <div className="w-full flex items-center gap-2 py-3 px-4 border border-border rounded-xl text-sm text-muted-foreground bg-secondary">

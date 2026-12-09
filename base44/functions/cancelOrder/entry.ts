@@ -17,7 +17,8 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No autenticado' }, { status: 401 });
     }
 
-    const { orderId } = await req.json();
+    // Motivo y comentarios son opcionales: el cliente puede cancelar sin elegirlos
+    const { orderId, reason, comments } = await req.json();
     if (!orderId) {
       return Response.json({ error: 'orderId es requerido' }, { status: 400 });
     }
@@ -93,9 +94,13 @@ Deno.serve(async (req) => {
       : manualRefundNeeded
         ? `REEMBOLSO WOMPI PENDIENTE — procesar manualmente en panel Wompi (tx: ${order.payment_transaction_id || 'N/A'})`
         : undefined;
+    const cancelReason = typeof reason === 'string' ? reason.trim().slice(0, 120) : '';
+    const cancelComments = typeof comments === 'string' ? comments.trim().slice(0, 500) : '';
     const updateData = {
       status: 'cancelled',
       ...(internalNotes ? { internal_notes: internalNotes } : {}),
+      ...(cancelReason ? { cancellation_reason: cancelReason } : {}),
+      ...(cancelComments ? { cancellation_comments: cancelComments } : {}),
     };
     await base44.asServiceRole.entities.Order.update(orderId, updateData);
 
@@ -124,11 +129,13 @@ Deno.serve(async (req) => {
       user_email: order.customer_email,
       status: 'cancelled',
       timestamp: new Date().toISOString(),
-      notes: refundId
+      notes: (refundId
         ? `Cancelado por cliente. Reembolso Stripe procesado: ${refundId}`
         : manualRefundNeeded
           ? `Cancelado por cliente. Reembolso Wompi pendiente (manual).`
-          : 'Cancelado por cliente',
+          : 'Cancelado por cliente') +
+        (cancelReason ? ` | Motivo: ${cancelReason}` : '') +
+        (cancelComments ? ` | Comentarios: ${cancelComments}` : ''),
     });
 
     // Email de notificación al cliente
@@ -194,6 +201,8 @@ Si tienes alguna pregunta, no dudes en contactarnos a somosrami@gmail.com.`;
 <tr><td style="padding:6px 0;color:#71717a;">Cliente</td><td style="text-align:right;padding:6px 0;color:#18181b;font-weight:600;">${customerName}</td></tr>
 <tr><td style="padding:6px 0;color:#71717a;">Email</td><td style="text-align:right;padding:6px 0;color:#18181b;">${order.customer_email || ''}</td></tr>
 <tr><td style="padding:6px 0;color:#71717a;">Método de pago</td><td style="text-align:right;padding:6px 0;color:#18181b;">${order.payment_method || 'N/A'}</td></tr>
+${cancelReason ? `<tr><td style="padding:6px 0;color:#71717a;">Motivo</td><td style="text-align:right;padding:6px 0;color:#18181b;font-weight:600;">${cancelReason}</td></tr>` : ''}
+${cancelComments ? `<tr><td style="padding:6px 0;color:#71717a;">Comentarios</td><td style="text-align:right;padding:6px 0;color:#18181b;">${cancelComments}</td></tr>` : ''}
 ${refundId ? `<tr><td style="padding:6px 0;color:#71717a;">Reembolso</td><td style="text-align:right;padding:6px 0;color:#18181b;">Sí (Stripe: ${refundId})</td></tr>` : manualRefundNeeded ? `<tr><td style="padding:6px 0;color:#71717a;">Reembolso</td><td style="text-align:right;padding:6px 0;color:#dc2626;font-weight:600;">PENDIENTE MANUAL (Wompi)</td></tr>` : ''}
 <tr><td style="padding:10px 0 0;font-size:16px;font-weight:700;color:#18181b;border-top:1px solid #e4e4e7;">Total</td><td style="padding:10px 0 0;text-align:right;font-size:16px;font-weight:700;color:#3894EF;border-top:1px solid #e4e4e7;">$${total}</td></tr>
 </table>
@@ -210,7 +219,7 @@ Orden: #${order.order_number}
 Cliente: ${customerName}
 Email: ${order.customer_email || ''}
 Metodo de pago: ${order.payment_method || 'N/A'}
-${refundId ? `Reembolso: Si (Stripe: ${refundId})\n` : manualRefundNeeded ? `Reembolso: PENDIENTE MANUAL (Wompi tx: ${order.payment_transaction_id || 'N/A'})\n` : ''}Total: $${total}
+${cancelReason ? `Motivo: ${cancelReason}\n` : ''}${cancelComments ? `Comentarios: ${cancelComments}\n` : ''}${refundId ? `Reembolso: Si (Stripe: ${refundId})\n` : manualRefundNeeded ? `Reembolso: PENDIENTE MANUAL (Wompi tx: ${order.payment_transaction_id || 'N/A'})\n` : ''}Total: $${total}
 
 Revisa los detalles en el panel de administracion.`;
 

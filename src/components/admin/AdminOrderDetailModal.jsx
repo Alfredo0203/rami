@@ -235,6 +235,22 @@ export default function AdminOrderDetailModal({ order, open, onOpenChange }) {
             </div>
           )}
 
+          {/* Motivo de cancelación (opcional, lo elige el cliente) */}
+          {(order.cancellation_reason || order.cancellation_comments) && (
+            <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-3 space-y-1">
+              <div className="flex items-center gap-2 mb-1">
+                <StickyNote className="w-3.5 h-3.5 text-destructive" />
+                <p className="text-xs font-semibold text-foreground">Motivo de cancelación</p>
+              </div>
+              {order.cancellation_reason && (
+                <p className="text-xs font-medium text-foreground">{order.cancellation_reason}</p>
+              )}
+              {order.cancellation_comments && (
+                <p className="text-xs text-muted-foreground">{order.cancellation_comments}</p>
+              )}
+            </div>
+          )}
+
           {/* Tracking & carrier */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">

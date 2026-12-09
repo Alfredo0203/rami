@@ -137,6 +137,14 @@
     "internal_notes": {
       "type": "string",
       "description": "Internal admin notes about the order"
+    },
+    "cancellation_reason": {
+      "type": "string",
+      "description": "Motivo de cancelaci\u00f3n elegido por el cliente (opcional)"
+    },
+    "cancellation_comments": {
+      "type": "string",
+      "description": "Comentarios libres del cliente al cancelar (opcional)"
     }
   },
   "required": [
