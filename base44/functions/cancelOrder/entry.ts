@@ -134,9 +134,9 @@ Deno.serve(async (req) => {
     // Email de notificación al cliente
     try {
       const refundBlock = refundId
-        ? `<div style="background:#fef3c7;border-left:4px solid #f59e0b;border-radius:6px;padding:14px 16px;margin:20px 0;"><p style="margin:0;color:#92400e;font-size:14px;line-height:1.5;"><strong>Reembolso procesado</strong><br>Tu reembolso ha sido procesado y se reflejará en tu tarjeta en 5-10 días hábiles.</p></div>`
+        ? `<div style="background:#fef3c7;border-left:4px solid #f59e0b;border-radius:6px;padding:14px 16px;margin:20px 0;"><p style="margin:0;color:#92400e;font-size:14px;line-height:1.5;"><strong>Reembolso procesado</strong><br>Tu reembolso ha sido procesado y se reflejará en tu tarjeta entre 5 a 10 días hábiles.</p></div>`
         : manualRefundNeeded
-          ? `<div style="background:#fef3c7;border-left:4px solid #f59e0b;border-radius:6px;padding:14px 16px;margin:20px 0;"><p style="margin:0;color:#92400e;font-size:14px;line-height:1.5;"><strong>Reembolso en proceso</strong><br>Tu reembolso está siendo procesado manualmente y se reflejará en tu cuenta en los próximos días hábiles.</p></div>`
+          ? `<div style="background:#fef3c7;border-left:4px solid #f59e0b;border-radius:6px;padding:14px 16px;margin:20px 0;"><p style="margin:0;color:#92400e;font-size:14px;line-height:1.5;"><strong>Reembolso en proceso</strong><br>Tu reembolso está siendo procesado manualmente y se reflejará en tu cuenta entre 5 a 10 días hábiles.</p></div>`
           : '';
       const customerName = order.customer_name || 'cliente';
       const total = Number(order.total).toFixed(2);
@@ -165,7 +165,7 @@ ${refundBlock}
 
 Hola ${customerName},
 
-Hemos confirmado la cancelacion de tu pedido #${order.order_number} por un total de $${total}.${refundId ? '\n\nTu reembolso ha sido procesado y se reflejara en tu tarjeta en 5-10 dias habiles.' : manualRefundNeeded ? '\n\nTu reembolso esta siendo procesado manualmente y se reflejara en tu cuenta en los proximos dias habiles.' : ''}
+Hemos confirmado la cancelacion de tu pedido #${order.order_number} por un total de $${total}.${refundId ? '\n\nTu reembolso ha sido procesado y se reflejara en tu tarjeta entre 5 a 10 dias habiles.' : manualRefundNeeded ? '\n\nTu reembolso esta siendo procesado manualmente y se reflejara en tu cuenta entre 5 a 10 dias habiles.' : ''}
 
 Si tienes alguna pregunta, no dudes en contactarnos a somosrami@gmail.com.`;
 

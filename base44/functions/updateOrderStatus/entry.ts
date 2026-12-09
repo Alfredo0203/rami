@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
       processing: `Hola ${order.customer_name || 'cliente'},\n\nTu pedido #${order.order_number} está siendo procesado y pronto será enviado.\n\nTotal: $${Number(order.total).toFixed(2)}\n\nGracias por tu compra.\nEl equipo`,
       shipped: `Hola ${order.customer_name || 'cliente'},\n\n¡Buenas noticias! Tu pedido #${order.order_number} ha sido enviado.${extraFields?.tracking_number ? `\n\nNúmero de seguimiento: ${extraFields.tracking_number}` : ''}${extraFields?.carrier ? `\nTransportista: ${extraFields.carrier}` : ''}\n\nPronto lo recibirás en:\n${order.shipping_address?.full_name || ''}\n${order.shipping_address?.street || ''}, ${order.shipping_address?.city || ''}\n\nGracias por tu compra.\nEl equipo`,
       delivered: `Hola ${order.customer_name || 'cliente'},\n\n¡Tu pedido #${order.order_number} ha sido entregado! Esperamos que disfrutes tu compra.\n\nSi tienes alguna pregunta, no dudes en contactarnos.\n\nGracias,\nEl equipo`,
-      cancelled: `Hola ${order.customer_name || 'cliente'},\n\nTu pedido #${order.order_number} ha sido cancelado.\n\nSi tienes alguna pregunta sobre este proceso, contáctanos.\n\nEl equipo`,
+      cancelled: `Hola ${order.customer_name || 'cliente'},\n\nTu pedido #${order.order_number} ha sido cancelado.\n\nSi ya realizaste tu pago, el reembolso será entre 5 a 10 días hábiles.\n\nSi tienes alguna pregunta sobre este proceso, contáctanos.\n\nEl equipo`,
     };
 
     if (emailSubjects[newStatus] && order.customer_email) {
