@@ -43,11 +43,25 @@ Deno.serve(async (req) => {
       return Response.json({ received: true });
     }
 
+    // Últimos 4 dígitos de la tarjeta (para mostrarlos en la factura)
+    let cardLast4: string | null = null;
+    if (session.payment_intent) {
+      try {
+        const intent = await stripe.paymentIntents.retrieve(session.payment_intent, {
+          expand: ['latest_charge'],
+        });
+        cardLast4 = (intent as any).latest_charge?.payment_method_details?.card?.last4 || null;
+      } catch (e) {
+        console.error('Error obteniendo datos de la tarjeta:', e.message);
+      }
+    }
+
     // 1. Marcar como pagada
     await base44.asServiceRole.entities.Order.update(orderId, {
       payment_status: 'paid',
       status: 'processing',
       payment_transaction_id: session.payment_intent || session.id,
+      ...(cardLast4 && { card_last4: cardLast4 }),
     });
 
     // Historial

@@ -18,13 +18,15 @@ async function findStripePayment(orderId: string, providedTransactionId?: string
   const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'), { apiVersion: '2023-10-16' });
 
   if (providedTransactionId && providedTransactionId.startsWith('pi_')) {
-    const intent = await stripe.paymentIntents.retrieve(providedTransactionId).catch(() => null);
+    const intent = await stripe.paymentIntents
+      .retrieve(providedTransactionId, { expand: ['latest_charge'] })
+      .catch(() => null);
     if (intent && intent.metadata?.order_id === orderId) return intent;
   }
 
   // Sin id del pago: se busca el intento más reciente de esta orden
   const listed = await stripe.paymentIntents
-    .list({ limit: 100 })
+    .list({ limit: 100, expand: ['data.latest_charge'] })
     .catch((e) => {
       console.error('Stripe list error:', e.message);
       return null;
@@ -39,6 +41,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { orderId } = body;
     let paymentTransactionId = body.paymentTransactionId;
+    let cardLast4: string | null = null;
 
     if (!orderId) return Response.json({ error: 'orderId requerido' }, { status: 400 });
 
@@ -98,11 +101,12 @@ Deno.serve(async (req) => {
           return Response.json({ error: 'El pago todavía no está confirmado' }, { status: 402 });
         }
         paymentTransactionId = intent.id;
+        cardLast4 = (intent as any).latest_charge?.payment_method_details?.card?.last4 || null;
       }
     }
 
     // Delegar toda la lógica de confirmación al módulo compartido
-    const updatedOrder = await confirmOrderPayment(base44, orderId, paymentTransactionId);
+    const updatedOrder = await confirmOrderPayment(base44, orderId, paymentTransactionId, { cardLast4: cardLast4 || undefined });
 
     return Response.json({ order: updatedOrder });
   } catch (error) {

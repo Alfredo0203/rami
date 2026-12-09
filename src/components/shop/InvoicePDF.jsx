@@ -13,10 +13,12 @@ import {
 const fmt = (n) => '$' + Number(n || 0).toFixed(2);
 
 const paymentLabels = {
-  credit_card: 'Tarjeta de Crédito',
-  cash_on_delivery: 'Efectivo (contra entrega)',
+  credit_card: 'Tarjeta de Crédito / Débito',
+  wompi: 'Tarjeta de Crédito / Débito',
+  cash_on_delivery: 'Pago contra entrega',
   paypal: 'PayPal',
   apple_pay: 'Apple Pay',
+  bank_transfer: 'Transferencia bancaria',
 };
 
 const statusLabels = {
@@ -113,7 +115,8 @@ function InvoicePreview({ order }) {
         <div>
           <p className="font-bold text-[11px] mb-1">Pago</p>
           <div className="space-y-0.5 text-muted-foreground">
-            <p>{paymentLabels[order.payment_method] || order.payment_method || 'N/A'}</p>
+            <p>{paymentLabels[order.payment_method] || 'N/A'}</p>
+            {order.card_last4 && <p>Tarjeta **** {order.card_last4}</p>}
           </div>
         </div>
       </div>

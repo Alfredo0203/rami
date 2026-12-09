@@ -87,11 +87,13 @@ Deno.serve(async (req) => {
     }
 
     function getPaymentLabel(m) {
-      if (m === 'credit_card') return 'Tarjeta de Crédito';
+      // wompi es la pasarela de tarjeta: en la factura se muestra el método real
+      if (m === 'credit_card' || m === 'wompi') return 'Tarjeta de Crédito / Débito';
       if (m === 'cash_on_delivery') return 'Pago contra entrega';
       if (m === 'paypal') return 'PayPal';
       if (m === 'apple_pay') return 'Apple Pay';
-      return m || 'N/A';
+      if (m === 'bank_transfer' || m === 'transferencia') return 'Transferencia bancaria';
+      return 'N/A';
     }
 
     // ─── ENCABEZADO ────────────────────────────────────────────────────────────
@@ -287,13 +289,8 @@ Deno.serve(async (req) => {
     t('Información de Pago', marginX + 5, y + 8, { size: 11, style: 'bold' });
     t(`Método: ${getPaymentLabel(order.payment_method)}`, marginX + 5, y + 17, { size: 10 });
 
-    if (order.payment_method === 'credit_card') {
-      const txId = order.payment_transaction_id || '';
-      // Si tenemos últimos 4 dígitos del txId
-      const last4 = txId.length >= 4 ? txId.slice(-4) : '';
-      if (last4) {
-        t(`terminando en **** **** **** ${last4}`, marginX + 5, y + 24, { size: 10 });
-      }
+    if (order.card_last4) {
+      t(`Tarjeta terminando en **** ${order.card_last4}`, marginX + 5, y + 24, { size: 10 });
     } else if (order.tracking_number) {
       t(`Rastreo: ${order.tracking_number}`, marginX + 5, y + 24, { size: 10 });
     }
