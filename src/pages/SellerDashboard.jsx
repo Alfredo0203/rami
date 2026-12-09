@@ -11,6 +11,7 @@ import { motion } from 'framer-motion';
 import SellerProductForm from '@/components/seller/SellerProductForm';
 import SellerStoreForm from '@/components/seller/SellerStoreForm';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import ConfirmStatusDialog from '@/components/admin/ConfirmStatusDialog';
 
 export default function SellerDashboard() {
   const navigate = useNavigate();
@@ -102,6 +103,9 @@ export default function SellerDashboard() {
       toast.success('Estado de la orden actualizado');
     },
   });
+
+  // Cambio de estado pendiente de confirmación
+  const [pendingStatus, setPendingStatus] = useState(null);
 
   if (!user || !store) {
     return (
@@ -294,7 +298,11 @@ export default function SellerDashboard() {
                            <p className="font-semibold text-foreground text-sm">Pedido #{order.order_number || order.id.slice(0, 8)}</p>
                            <select
                              value={order.status}
-                             onChange={(e) => updateOrderStatusMutation.mutate({ orderId: order.id, status: e.target.value })}
+                             onChange={(e) => {
+                               if (e.target.value !== order.status) {
+                                 setPendingStatus({ orderId: order.id, status: e.target.value, orderNumber: order.order_number });
+                               }
+                             }}
                              className="text-xs px-2 py-1 rounded-full border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary font-medium"
                            >
                              <option value="pending">Pendiente</option>
@@ -361,6 +369,17 @@ export default function SellerDashboard() {
           onClose={() => setShowStoreForm(false)}
         />
       )}
+
+      <ConfirmStatusDialog
+        newStatus={pendingStatus?.status}
+        orderNumber={pendingStatus?.orderNumber}
+        onCancel={() => setPendingStatus(null)}
+        onConfirm={() => {
+          const target = pendingStatus;
+          setPendingStatus(null);
+          if (target) updateOrderStatusMutation.mutate({ orderId: target.orderId, status: target.status });
+        }}
+      />
     </div>
   );
 }

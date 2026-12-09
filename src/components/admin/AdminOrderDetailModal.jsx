@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import OrderStatusBadge from '../shop/OrderStatusBadge';
@@ -9,6 +9,7 @@ import { formatDateSV } from '@/lib/dateUtils';
 import { toast } from 'sonner';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Phone, MapPin, Mail, Package, CreditCard, StickyNote, Truck, X } from 'lucide-react';
+import ConfirmStatusDialog from './ConfirmStatusDialog';
 
 const NON_CANCELLABLE = ['delivered', 'cancelled'];
 
@@ -28,6 +29,8 @@ const PAYMENT_STATUS_LABELS = {
 
 export default function AdminOrderDetailModal({ order, open, onOpenChange }) {
   const queryClient = useQueryClient();
+  // Estado elegido en el selector, pendiente de confirmación
+  const [pendingStatus, setPendingStatus] = useState(null);
 
   const updateMutation = useMutation({
     mutationFn: ({ newStatus, extraFields }) =>
@@ -278,7 +281,7 @@ export default function AdminOrderDetailModal({ order, open, onOpenChange }) {
             <p className="text-sm font-semibold text-foreground">Cambiar estado</p>
             <Select
               value={order.status}
-              onValueChange={handleStatusChange}
+              onValueChange={(v) => { if (v !== order.status) setPendingStatus(v); }}
               disabled={updateMutation.isPending}
             >
               <SelectTrigger className="h-10 text-sm">
@@ -310,6 +313,17 @@ export default function AdminOrderDetailModal({ order, open, onOpenChange }) {
             />
           </div>
         </div>
+
+        <ConfirmStatusDialog
+          newStatus={pendingStatus}
+          orderNumber={order.order_number}
+          onCancel={() => setPendingStatus(null)}
+          onConfirm={() => {
+            const target = pendingStatus;
+            setPendingStatus(null);
+            if (target) handleStatusChange(target);
+          }}
+        />
       </SheetContent>
     </Sheet>
   );

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import OrderStatusBadge from '../shop/OrderStatusBadge';
@@ -7,12 +7,15 @@ import { Input } from '@/components/ui/input';
 import { formatDateSV } from '@/lib/dateUtils';
 import { toast } from 'sonner';
 import { Eye } from 'lucide-react';
+import ConfirmStatusDialog from './ConfirmStatusDialog';
 
 // Estados desde los que NO se puede cancelar
 const NON_CANCELLABLE = ['delivered', 'cancelled'];
 
 export default function AdminOrderCard({ order, onViewDetails }) {
   const queryClient = useQueryClient();
+  // Estado elegido en el selector, pendiente de confirmación
+  const [pendingStatus, setPendingStatus] = useState(null);
 
   const updateMutation = useMutation({
     mutationFn: ({ newStatus, extraFields }) =>
@@ -78,7 +81,7 @@ export default function AdminOrderCard({ order, onViewDetails }) {
       <div className="flex items-center gap-2">
         <Select
           value={order.status}
-          onValueChange={handleStatusChange}
+          onValueChange={(v) => { if (v !== order.status) setPendingStatus(v); }}
           disabled={updateMutation.isPending}
         >
           <SelectTrigger className="h-8 text-xs flex-1">
@@ -110,6 +113,17 @@ export default function AdminOrderCard({ order, onViewDetails }) {
           className="h-8 text-xs flex-1"
         />
       </div>
+
+      <ConfirmStatusDialog
+        newStatus={pendingStatus}
+        orderNumber={order.order_number}
+        onCancel={() => setPendingStatus(null)}
+        onConfirm={() => {
+          const target = pendingStatus;
+          setPendingStatus(null);
+          if (target) handleStatusChange(target);
+        }}
+      />
     </div>
   );
 }
