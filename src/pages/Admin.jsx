@@ -226,7 +226,7 @@ export default function Admin() {
               <TabsTrigger value="refunds" className="px-2"><RotateCcw className="w-4 h-4" /></TabsTrigger>
               <TabsTrigger value="policies" className="px-2"><FileText className="w-4 h-4" /></TabsTrigger>
               <TabsTrigger value="searches" className="px-2"><TrendingUp className="w-4 h-4" /></TabsTrigger>
-              {user?.role === 'super_admin' && (
+              {(user?.role === 'admin' || user?.role === 'super_admin') && (
                 <TabsTrigger value="settings" className="px-2"><Settings className="w-4 h-4" /></TabsTrigger>
               )}
             </TabsList>
@@ -793,7 +793,7 @@ export default function Admin() {
           <AdminPoliciesTab />
         </TabsContent>
 
-        {user?.role === 'super_admin' && (
+        {(user?.role === 'admin' || user?.role === 'super_admin') && (
           <TabsContent value="settings">
             <AdminSettingsTab currentUser={user} />
           </TabsContent>
