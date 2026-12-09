@@ -70,7 +70,6 @@ Deno.serve(async (req) => {
 
     // Registrar en historial de estados
     const statusLabels = {
-      pending: 'Pendiente',
       processing: 'Procesando',
       shipped: 'Enviado',
       delivered: 'Entregado',
@@ -82,7 +81,9 @@ Deno.serve(async (req) => {
       user_email: order.customer_email,
       status: newStatus,
       timestamp: new Date().toISOString(),
-      notes: `Estado actualizado a ${statusLabels[newStatus] || newStatus}`
+      notes: newStatus === 'cancelled' && updates.cancellation_reason
+        ? `Pedido cancelado: ${updates.cancellation_reason}`
+        : `Estado actualizado a ${statusLabels[newStatus] || newStatus}`
     });
 
     // Enviar email de notificación al cliente según el nuevo estado

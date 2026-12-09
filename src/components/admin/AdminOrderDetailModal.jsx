@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Phone, MapPin, Mail, Package, CreditCard, StickyNote, Truck, X } from 'lucide-react';
 import ConfirmStatusDialog from './ConfirmStatusDialog';
+import AdminCancelDialog from './AdminCancelDialog';
 
 const NON_CANCELLABLE = ['delivered', 'cancelled'];
 
@@ -31,6 +32,8 @@ export default function AdminOrderDetailModal({ order, open, onOpenChange }) {
   const queryClient = useQueryClient();
   // Estado elegido en el selector, pendiente de confirmación
   const [pendingStatus, setPendingStatus] = useState(null);
+  // Formulario de motivo de cancelación (se abre al confirmar "Cancelado")
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const updateMutation = useMutation({
     mutationFn: ({ newStatus, extraFields }) =>
@@ -42,12 +45,12 @@ export default function AdminOrderDetailModal({ order, open, onOpenChange }) {
     onError: (err) => toast.error(err?.message || 'Error al actualizar el pedido'),
   });
 
-  const handleStatusChange = (newStatus) => {
+  const handleStatusChange = (newStatus, extra = {}) => {
     if (newStatus === 'cancelled' && NON_CANCELLABLE.includes(order.status)) {
       toast.error('No se puede cancelar un pedido ya entregado o cancelado');
       return;
     }
-    const extraFields = {};
+    const extraFields = { ...extra };
     if (newStatus === 'shipped' && !order.tracking_number) {
       const ts = Date.now().toString(36).toUpperCase();
       const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -320,7 +323,23 @@ export default function AdminOrderDetailModal({ order, open, onOpenChange }) {
           onConfirm={() => {
             const target = pendingStatus;
             setPendingStatus(null);
-            if (target) handleStatusChange(target);
+            if (!target) return;
+            if (target === 'cancelled') setCancelOpen(true);
+            else handleStatusChange(target);
+          }}
+        />
+
+        <AdminCancelDialog
+          open={cancelOpen}
+          orderNumber={order.order_number}
+          processing={updateMutation.isPending}
+          onCancel={() => setCancelOpen(false)}
+          onConfirm={(reason, comments) => {
+            setCancelOpen(false);
+            handleStatusChange('cancelled', {
+              cancellation_reason: reason || undefined,
+              cancellation_comments: comments || undefined,
+            });
           }}
         />
       </SheetContent>
