@@ -26,7 +26,6 @@ export default function Orders() {
 
   const STATUS_OPTIONS = [
     { value: 'all', label: 'Todos' },
-    { value: 'pending', label: 'Pendientes' },
     { value: 'processing', label: 'Procesando' },
     { value: 'shipped', label: 'Enviados' },
     { value: 'delivered', label: 'Entregados' },

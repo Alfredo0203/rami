@@ -142,7 +142,7 @@ export default function Admin() {
   const totalRevenue = orders.filter(o => o.status === 'delivered').reduce((sum, o) => sum + (o.total || 0), 0);
   const activeProducts = products.filter(p => p.is_active).length;
   const inactiveProducts = products.filter(p => !p.is_active).length;
-  const pendingOrders = orders.filter(o => o.status === 'pending' || o.status === 'processing').length;
+  const pendingOrders = orders.filter(o => o.status === 'processing').length;
 
   const stats = [
     { label: 'Ingresos', value: `$${totalRevenue.toFixed(0)}`, icon: DollarSign, color: 'bg-success/10 text-success' },
@@ -538,7 +538,7 @@ export default function Admin() {
                     <div>
                       <label className="text-sm font-semibold text-foreground mb-1 block">Estado <span className="text-[10px] text-muted-foreground font-normal">(selección múltiple)</span></label>
                       <div className="flex flex-wrap gap-2">
-                        {[['pending','⏳ Pendientes'],['processing','🔄 En proceso'],['shipped','🚚 Enviados'],['delivered','✅ Entregados'],['cancelled','❌ Cancelados']].map(([v, label]) => (
+                        {[['processing','🔄 En proceso'],['shipped','🚚 Enviados'],['delivered','✅ Entregados'],['cancelled','❌ Cancelados']].map(([v, label]) => (
                           <button key={v} onClick={() => toggleMulti(orderStatusFilters, setOrderStatusFilters, v)}
                             className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${orderStatusFilters.includes(v) ? 'bg-primary text-primary-foreground border-primary' : 'bg-secondary text-foreground border-border'}`}>
                             {label}

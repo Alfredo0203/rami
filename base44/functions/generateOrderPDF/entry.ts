@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     }
 
     function getStatusLabel(s) {
-      const map = { pending: 'Pendiente', processing: 'En proceso', shipped: 'Enviado', delivered: 'Entregado', cancelled: 'Cancelado' };
+      const map = { processing: 'En proceso', shipped: 'Enviado', delivered: 'Entregado', cancelled: 'Cancelado' };
       return map[s] || (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : 'N/A');
     }
 
@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
     const facRight = pageWidth - marginX;
     t(`Factura #${order.order_number || 'N/A'}`, facRight, y, { size: 10, style: 'bold', align: 'right' });
     t(`Fecha: ${new Date(order.created_date).toLocaleDateString('es-SV')}`, facRight, y + 6, { size: 10, align: 'right' });
-    t(`Estado: ${getStatusLabel(order.status || 'pending')}`, facRight, y + 12, { size: 10, align: 'right' });
+    t(`Estado: ${getStatusLabel(order.status || 'processing')}`, facRight, y + 12, { size: 10, align: 'right' });
 
     y += 26;
 

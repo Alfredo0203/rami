@@ -58,13 +58,12 @@
     "status": {
       "type": "string",
       "enum": [
-        "pending",
         "processing",
         "shipped",
         "delivered",
         "cancelled"
       ],
-      "default": "pending"
+      "default": "processing"
     },
     "payment_method": {
       "type": "string",

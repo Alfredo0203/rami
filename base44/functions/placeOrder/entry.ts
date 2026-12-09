@@ -223,7 +223,7 @@ Deno.serve(async (req) => {
        coupon_code: appliedCoupon?.code || undefined,
        shipping_cost: Number(shipping) || 0,
        total: Number(total) || 0,
-       status: 'pending',
+       status: 'processing',
        payment_status: 'pending_payment',
        payment_method: paymentMethod,
        shipping_address: shippingAddress,
@@ -236,7 +236,7 @@ Deno.serve(async (req) => {
        await base44.asServiceRole.entities.OrderStatusHistory.create({
          order_id: order.id,
          user_email: user.email,
-         status: 'pending',
+         status: 'processing',
          timestamp: new Date().toISOString(),
          notes: 'Pedido creado automáticamente'
        });

@@ -288,7 +288,6 @@ export default function AdminOrderDetailModal({ order, open, onOpenChange }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="pending">Pendiente</SelectItem>
                 <SelectItem value="processing">En proceso</SelectItem>
                 <SelectItem value="shipped">Enviado</SelectItem>
                 <SelectItem value="delivered">Entregado</SelectItem>

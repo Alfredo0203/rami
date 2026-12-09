@@ -20,7 +20,7 @@ Hola ${order.customer_name || 'cliente'},
 ¡Gracias por tu compra! Aquí está el resumen de tu pedido:
 
 Número de orden: ${order.order_number}
-Estado: ${order.status === 'pending' ? 'Pendiente de procesamiento' : order.status}
+Estado: ${{ processing: 'En proceso', shipped: 'Enviado', delivered: 'Entregado', cancelled: 'Cancelado' }[order.status] || order.status}
 
 Artículos:
 ${itemsList}

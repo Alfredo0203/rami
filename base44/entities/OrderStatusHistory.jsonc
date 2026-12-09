@@ -13,7 +13,6 @@
     "status": {
       "type": "string",
       "enum": [
-        "pending",
         "processing",
         "shipped",
         "delivered",

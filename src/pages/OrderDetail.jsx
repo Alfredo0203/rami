@@ -14,13 +14,12 @@ import { Button } from '@/components/ui/button';
 import CancelOrderDialog from '@/components/shop/CancelOrderDialog';
 
 const steps = [
-  { key: 'pending', icon: Clock, label: 'Pedido realizado' },
   { key: 'processing', icon: Package, label: 'En proceso' },
   { key: 'shipped', icon: Truck, label: 'Enviado' },
   { key: 'delivered', icon: CheckCircle2, label: 'Entregado' },
 ];
 
-const stepOrder = ['pending', 'processing', 'shipped', 'delivered'];
+const stepOrder = ['processing', 'shipped', 'delivered'];
 
 export default function OrderDetail() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -76,11 +75,11 @@ export default function OrderDetail() {
   const within24h = orderAgeHours <= 24;
   const hoursLeft = Math.max(0, 24 - orderAgeHours);
 
-  const canCancel = ['pending', 'processing'].includes(order.status) &&
+  const canCancel = ['processing'].includes(order.status) &&
     (!isOnlinePayment || within24h);
 
   const cancelBlockedByTime = isOnlinePayment && !within24h &&
-    ['pending', 'processing'].includes(order.status);
+    ['processing'].includes(order.status);
 
   const handleCancel = async (reason, comments) => {
     setCancelling(true);

@@ -79,7 +79,7 @@ export default function SellerDashboard() {
       const stock = p.stock || 0;
       return stock > 0 && stock < 5;
     }).length,
-    pendingOrders: storeOrders.filter(o => o.status === 'pending' || o.status === 'processing').length,
+    pendingOrders: storeOrders.filter(o => o.status === 'processing').length,
     totalRevenue: storeOrders.filter(o => o.status === 'delivered').reduce((sum, o) => sum + (o.total || 0), 0),
   };
 
@@ -305,7 +305,6 @@ export default function SellerDashboard() {
                              }}
                              className="text-xs px-2 py-1 rounded-full border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary font-medium"
                            >
-                             <option value="pending">Pendiente</option>
                              <option value="processing">Procesando</option>
                              <option value="shipped">Enviado</option>
                              <option value="delivered">Entregado</option>

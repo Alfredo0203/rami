@@ -16,7 +16,6 @@ Deno.serve(async (req) => {
     // Efectivo (cash_on_delivery) nunca debe eliminarse automáticamente
     const pendingOrders = await base44.asServiceRole.entities.Order.filter({
       payment_status: 'pending_payment',
-      status: 'pending',
     });
 
     const abandoned = pendingOrders.filter(o =>

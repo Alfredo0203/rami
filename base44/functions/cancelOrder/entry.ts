@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     }
 
     // Solo se puede cancelar si está en pending o processing
-    const cancellableStatuses = ['pending', 'processing'];
+    const cancellableStatuses = ['processing'];
     if (!cancellableStatuses.includes(order.status)) {
       return Response.json({ error: `No se puede cancelar un pedido en estado "${order.status}"` }, { status: 409 });
     }

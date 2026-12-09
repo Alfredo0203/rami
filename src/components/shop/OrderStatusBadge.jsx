@@ -2,7 +2,6 @@ import React from 'react';
 import { Clock, Package, Truck, CheckCircle2, XCircle } from 'lucide-react';
 
 const statusConfig = {
-  pending: { icon: Clock, label: 'Pendiente', color: 'bg-warning/10 text-warning' },
   processing: { icon: Package, label: 'En proceso', color: 'bg-primary/10 text-primary' },
   shipped: { icon: Truck, label: 'Enviado', color: 'bg-chart-5/10 text-chart-5' },
   delivered: { icon: CheckCircle2, label: 'Entregado', color: 'bg-success/10 text-success' },
@@ -10,7 +9,7 @@ const statusConfig = {
 };
 
 export default function OrderStatusBadge({ status }) {
-  const config = statusConfig[status] || statusConfig.pending;
+  const config = statusConfig[status] || statusConfig.processing;
   const Icon = config.icon;
 
   return (
