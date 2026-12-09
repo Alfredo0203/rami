@@ -13,7 +13,8 @@ import {
 const fmt = (n) => '$' + Number(n || 0).toFixed(2);
 
 const paymentLabels = {
-  credit_card: 'Tarjeta de Crédito',
+  credit_card: 'Tarjeta de Crédito / Débito',
+  wompi: 'Tarjeta de Crédito / Débito',
   cash_on_delivery: 'Efectivo (contra entrega)',
   paypal: 'PayPal',
   apple_pay: 'Apple Pay',

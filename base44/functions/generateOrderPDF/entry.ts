@@ -87,7 +87,8 @@ Deno.serve(async (req) => {
     }
 
     function getPaymentLabel(m) {
-      if (m === 'credit_card') return 'Tarjeta de Crédito';
+      // Wompi es la pasarela, no el medio de pago: en la factura se muestra el medio real
+      if (m === 'wompi' || m === 'credit_card') return 'Tarjeta de Crédito / Débito';
       if (m === 'cash_on_delivery') return 'Pago contra entrega';
       if (m === 'paypal') return 'PayPal';
       if (m === 'apple_pay') return 'Apple Pay';
@@ -280,6 +281,24 @@ Deno.serve(async (req) => {
     y += envioH + 6;
 
     // ─── INFORMACIÓN DE PAGO ─────────────────────────────────────────────────────
+    // Últimos 4 dígitos reales de la tarjeta (solo si la pasarela los registró)
+    let cardLast4 = '';
+    if (order.payment_method === 'wompi') {
+      try {
+        const events = await base44.asServiceRole.entities.WompiEvent.filter(
+          { order_id: orderId },
+          { sort: '-created_date', limit: 5 }
+        );
+        for (const ev of events) {
+          try {
+            const tarjeta = JSON.parse(ev.payload || '{}')?.Tarjeta || '';
+            const digits = String(tarjeta).replace(/\D/g, '');
+            if (digits.length >= 4) { cardLast4 = digits.slice(-4); break; }
+          } catch (_) { /* payload no legible */ }
+        }
+      } catch (_) { /* sin datos de tarjeta */ }
+    }
+
     const paymentH = 30;
     ensureSpace(paymentH);
     drawCard(marginX, y, contentWidth, paymentH);
@@ -287,13 +306,8 @@ Deno.serve(async (req) => {
     t('Información de Pago', marginX + 5, y + 8, { size: 11, style: 'bold' });
     t(`Método: ${getPaymentLabel(order.payment_method)}`, marginX + 5, y + 17, { size: 10 });
 
-    if (order.payment_method === 'credit_card') {
-      const txId = order.payment_transaction_id || '';
-      // Si tenemos últimos 4 dígitos del txId
-      const last4 = txId.length >= 4 ? txId.slice(-4) : '';
-      if (last4) {
-        t(`terminando en **** **** **** ${last4}`, marginX + 5, y + 24, { size: 10 });
-      }
+    if (cardLast4) {
+      t(`Tarjeta terminando en **** ${cardLast4}`, marginX + 5, y + 24, { size: 10 });
     } else if (order.tracking_number) {
       t(`Rastreo: ${order.tracking_number}`, marginX + 5, y + 24, { size: 10 });
     }
