@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import Stripe from 'npm:stripe@14';
+import { notifyAdmins } from '../../shared/pushNotifications.ts';
 
 /**
  * cancelOrder — permite al usuario cancelar su propio pedido.
@@ -223,14 +224,36 @@ ${cancelReason ? `Motivo: ${cancelReason}\n` : ''}${cancelComments ? `Comentario
 
 Revisa los detalles en el panel de administracion.`;
 
-      await base44.asServiceRole.functions.invoke('sendGmailEmail', {
+      const adminEmail = {
         to: 'somosrami@gmail.com',
         subject: `Pedido cancelado #${order.order_number} - ${customerName}`,
         html: adminHtml,
         text: adminCancelText,
-      });
-    } catch (adminEmailErr) {
+      };
+      // Un reintento: el envío puede fallar por un corte momentáneo del proveedor
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          await base44.asServiceRole.functions.invoke('sendGmailEmail', adminEmail);
+          break;
+        } catch (err: any) {
+          console.error(`Error enviando email de cancelación al admin (intento ${attempt}):`, err?.message || err);
+          if (attempt === 2) throw err;
+        }
+      }
+    } catch (adminEmailErr: any) {
       console.error('Error enviando email de cancelación al admin:', adminEmailErr.message);
+    }
+
+    // Aviso push a los admins: la cancelación no depende solo del correo
+    try {
+      await notifyAdmins(
+        base44,
+        'Pedido cancelado por el cliente',
+        `Orden #${order.order_number} • $${Number(order.total).toFixed(2)}${cancelReason ? ` • ${cancelReason}` : ''}`,
+        '/Admin'
+      );
+    } catch (e: any) {
+      console.error('Push admin error:', e?.message || e);
     }
 
     return Response.json({
